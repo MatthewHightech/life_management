@@ -52,19 +52,56 @@ function findRecipeNode(value: unknown): Record<string, unknown> | null {
   );
 }
 
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  frac12: "½",
+  frac14: "¼",
+  frac34: "¾",
+  frac13: "⅓",
+  frac23: "⅔",
+  frac18: "⅛",
+  frac38: "⅜",
+  frac58: "⅝",
+  frac78: "⅞",
+};
+
+function decodeHtmlEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, (match, entity: string) => {
+    if (entity[0] === "#") {
+      const codePoint =
+        entity[1]?.toLowerCase() === "x" ? Number.parseInt(entity.slice(2), 16) : Number.parseInt(entity.slice(1), 10);
+      if (!Number.isFinite(codePoint)) {
+        return match;
+      }
+      try {
+        return String.fromCodePoint(codePoint);
+      } catch {
+        return match;
+      }
+    }
+
+    return NAMED_HTML_ENTITIES[entity.toLowerCase()] ?? match;
+  });
+}
+
 function textFromNode(value: unknown): string {
   if (typeof value === "string") {
-    return value.trim();
+    return decodeHtmlEntities(value).trim();
   }
   const record = asRecord(value);
   if (!record) {
     return "";
   }
   if (typeof record.text === "string") {
-    return record.text.trim();
+    return decodeHtmlEntities(record.text).trim();
   }
   if (typeof record.name === "string") {
-    return record.name.trim();
+    return decodeHtmlEntities(record.name).trim();
   }
   return "";
 }

@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useComments } from "@/components/comments/comments-context";
+import { EditableStatus } from "@/components/tasks/task-table/editable-pill-cells";
 import { cn } from "@/lib/cn";
 import type { TaskTableRowProps } from "./types";
 
@@ -65,6 +66,12 @@ export function TaskTableRow({ task, onUpdate }: TaskTableRowProps) {
           {task.title}
         </span>
       </TaskTableCell>
+      <TaskTableCell>
+        <div onClick={(event) => event.stopPropagation()}>
+          <EditableStatus value={task.status} onSave={(status) => onUpdate({ status })} />
+        </div>
+      </TaskTableCell>
+      <td className="p-0" aria-hidden />
     </tr>
   );
 }

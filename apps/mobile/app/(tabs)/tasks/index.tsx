@@ -1,11 +1,8 @@
 import {
-  groupTasksByStatus,
+  partitionListTasks,
   TASK_STATUS_COLORS,
   TASK_STATUS_LABELS,
-  TASK_STATUSES,
-  type TaskStatus,
 } from "@life/shared";
-import { SymbolView } from "expo-symbols";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -19,15 +16,22 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProjectBar } from "@/src/components/tasks/project-bar";
+import { QuickAddTaskRow } from "@/src/components/tasks/quick-add-task-row";
 import { TaskRow } from "@/src/components/tasks/task-row";
 import { tasksOnProject, useTaskMutations, useTaskProjects, useTasksBoard } from "@/src/data";
 import type { BoardTask } from "@/src/graphql";
 import { theme } from "@/constants/theme";
 
+type TaskListSection = {
+  key: "active" | "done";
+  title: string | null;
+  data: BoardTask[];
+};
+
 export default function TasksScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { tasks, loading, error, refresh } = useTasksBoard();
+  const { tasks, loading, error, refresh, me } = useTasksBoard();
   const {
     projects,
     loading: projectsLoading,
@@ -35,15 +39,11 @@ export default function TasksScreen() {
     createProject,
     refresh: refreshProjects,
   } = useTaskProjects();
-  const { moveTask } = useTaskMutations();
+  const { moveTask, createTask, creating: creatingTask } = useTaskMutations();
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [pullRefreshing, setPullRefreshing] = useState(false);
-  const [collapsed, setCollapsed] = useState<Partial<Record<TaskStatus, boolean>>>({
-    BACKLOG: true,
-    WAITING: true,
-    DONE: true,
-  });
+  const [doneCollapsed, setDoneCollapsed] = useState(true);
 
   const fallbackProjectId = projects[0]?.id ?? null;
   const resolvedProjectId = projects.some((project) => project.id === activeProjectId)
@@ -60,22 +60,32 @@ export default function TasksScreen() {
     () => tasksOnProject(tasks, resolvedProjectId, fallbackProjectId),
     [fallbackProjectId, resolvedProjectId, tasks],
   );
-  const tasksByStatus = useMemo(() => groupTasksByStatus(projectTasks), [projectTasks]);
-
-  const sections = useMemo(
-    () =>
-      TASK_STATUSES.filter((status) => tasksByStatus[status].length > 0).map((status) => {
-        const isCollapsed = collapsed[status] === true;
-        const items = tasksByStatus[status];
-        return {
-          key: status,
-          status,
-          title: `${TASK_STATUS_LABELS[status]} (${items.length})`,
-          data: isCollapsed ? ([] as BoardTask[]) : items,
-        };
-      }),
-    [collapsed, tasksByStatus],
+  const { activeTasks, doneTasks } = useMemo(
+    () => partitionListTasks(projectTasks),
+    [projectTasks],
   );
+
+  const sections = useMemo(() => {
+    const next: TaskListSection[] = [];
+
+    if (activeTasks.length > 0) {
+      next.push({
+        key: "active",
+        title: null,
+        data: activeTasks,
+      });
+    }
+
+    if (doneTasks.length > 0) {
+      next.push({
+        key: "done",
+        title: `${TASK_STATUS_LABELS.DONE} (${doneTasks.length})`,
+        data: doneCollapsed ? [] : doneTasks,
+      });
+    }
+
+    return next;
+  }, [activeTasks, doneCollapsed, doneTasks]);
 
   async function handlePullRefresh() {
     setPullRefreshing(true);
@@ -95,13 +105,6 @@ export default function TasksScreen() {
     }
   }
 
-  function toggleSection(status: TaskStatus) {
-    setCollapsed((current) => ({
-      ...current,
-      [status]: !(current[status] === true),
-    }));
-  }
-
   async function handleCreateProject(name: string) {
     const created = await createProject(name);
     if (created) {
@@ -109,11 +112,19 @@ export default function TasksScreen() {
     }
   }
 
-  function openNewTask() {
+  async function handleQuickAdd(title: string) {
     if (!resolvedProjectId) {
       return;
     }
-    router.push(`/task/new?projectId=${encodeURIComponent(resolvedProjectId)}`);
+
+    await createTask({
+      title,
+      status: "TODO",
+      dueDate: null,
+      assigneeIds: me?.id ? [me.id] : undefined,
+      isShared: true,
+      projectId: resolvedProjectId,
+    });
   }
 
   const listLoading = (loading || projectsLoading) && !pullRefreshing && tasks.length === 0;
@@ -129,6 +140,13 @@ export default function TasksScreen() {
           onSelect={setActiveProjectId}
           onCreate={handleCreateProject}
         />
+        {resolvedProjectId ? (
+          <QuickAddTaskRow
+            disabled={listLoading || Boolean(error)}
+            submitting={creatingTask}
+            onSubmit={handleQuickAdd}
+          />
+        ) : null}
       </View>
 
       {listLoading ? (
@@ -166,14 +184,22 @@ export default function TasksScreen() {
               />
             }
             renderSectionHeader={({ section }) => {
-              const isCollapsed = collapsed[section.status] === true;
+              if (!section.title) {
+                return null;
+              }
+
               return (
-                <Pressable style={styles.sectionHeader} onPress={() => toggleSection(section.status)}>
+                <Pressable
+                  style={styles.sectionHeader}
+                  onPress={() => setDoneCollapsed((current) => !current)}
+                >
                   <View style={styles.sectionTitleRow}>
-                    <View style={[styles.statusDot, { backgroundColor: TASK_STATUS_COLORS[section.status] }]} />
+                    <View
+                      style={[styles.statusDot, { backgroundColor: TASK_STATUS_COLORS.DONE }]}
+                    />
                     <Text style={styles.sectionTitle}>{section.title}</Text>
                   </View>
-                  <Text style={styles.sectionToggle}>{isCollapsed ? "Show" : "Hide"}</Text>
+                  <Text style={styles.sectionToggle}>{doneCollapsed ? "Show" : "Hide"}</Text>
                 </Pressable>
               );
             }}
@@ -189,20 +215,6 @@ export default function TasksScreen() {
           />
         )
       ) : null}
-
-      {resolvedProjectId ? (
-        <Pressable
-          accessibilityLabel="Add Task"
-          onPress={openNewTask}
-          style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
-        >
-          <SymbolView
-            name={{ ios: "plus", android: "add", web: "add" }}
-            size={28}
-            tintColor={theme.onPrimary}
-          />
-        </Pressable>
-      ) : null}
     </View>
   );
 }
@@ -214,9 +226,6 @@ const styles = StyleSheet.create({
   },
   topChrome: {
     backgroundColor: theme.background,
-  },
-  pressed: {
-    opacity: 0.7,
   },
   centered: {
     flex: 1,
@@ -258,7 +267,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   listContent: {
-    paddingBottom: 88,
+    paddingBottom: 24,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -289,21 +298,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: theme.secondary,
-  },
-  fab: {
-    position: "absolute",
-    right: 20,
-    bottom: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: theme.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
   },
 });

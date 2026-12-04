@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@apollo/client";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { TaskStatus } from "@/graphql";
 import { CreateTaskDocument } from "@/graphql";
@@ -48,8 +49,8 @@ export function QuickAddTaskRow({ currentUserId }: QuickAddTaskRowProps) {
   }
 
   return (
-    <div className="px-4 py-3">
-      <div className="w-full min-w-0 space-y-1">
+    <div className="flex items-start gap-2 px-4 py-3">
+      <div className="min-w-0 flex-1 space-y-1">
         <input
           value={title}
           placeholder="Add a task…"
@@ -70,6 +71,15 @@ export function QuickAddTaskRow({ currentUserId }: QuickAddTaskRowProps) {
         />
         {titleError && <p className="text-xs text-error">Task name is required.</p>}
       </div>
+      <button
+        type="button"
+        disabled={loading}
+        aria-label="Add task"
+        onClick={() => void handleAdd()}
+        className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary-container text-on-primary transition hover:bg-primary hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Plus className="h-4 w-4" />
+      </button>
     </div>
   );
 }

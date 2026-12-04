@@ -40,7 +40,7 @@ export function TaskRow({ task, onPress, onToggleComplete, busy }: TaskRowProps)
           {done ? (
             <SymbolView
               name={{ ios: "checkmark", android: "check", web: "check" }}
-              size={14}
+              size={12}
               tintColor={theme.onPrimary}
             />
           ) : null}
@@ -53,7 +53,7 @@ export function TaskRow({ task, onPress, onToggleComplete, busy }: TaskRowProps)
         </Text>
         <View style={styles.meta}>
           <Chip label={TASK_STATUS_LABELS[status]} backgroundColor={TASK_STATUS_COLORS[status]} />
-          <AvatarStack users={task.assignees} size={22} />
+          <AvatarStack users={task.assignees} size={18} />
           {task.dueDate ? (
             <Text style={[styles.due, task.isOverdue && styles.titleOverdue]}>
               {formatDueDate(task.dueDate)}
@@ -72,7 +72,7 @@ export function TaskRow({ task, onPress, onToggleComplete, busy }: TaskRowProps)
                   android: "chat_bubble",
                   web: "chat_bubble",
                 }}
-                size={13}
+                size={12}
                 tintColor={theme.secondary}
               />
               <Text style={styles.commentsCount}>{task.commentCount}</Text>
@@ -88,9 +88,9 @@ export function TaskRow({ task, onPress, onToggleComplete, busy }: TaskRowProps)
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    gap: 12,
+    gap: 10,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 10,
     backgroundColor: theme.surface,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: theme.borderSubtle,
@@ -99,13 +99,13 @@ const styles = StyleSheet.create({
     backgroundColor: theme.errorContainer,
   },
   checkboxHit: {
-    paddingTop: 2,
+    paddingTop: 1,
   },
   checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
     borderColor: theme.outline,
     alignItems: "center",
     justifyContent: "center",
@@ -116,10 +116,10 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    gap: 8,
+    gap: 5,
   },
   title: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
     color: theme.text,
   },
@@ -134,10 +134,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
   },
   due: {
-    fontSize: 12,
+    fontSize: 11,
     color: theme.textMuted,
     fontWeight: "500",
   },
@@ -147,14 +147,14 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   commentsCount: {
-    fontSize: 12,
+    fontSize: 11,
     color: theme.secondary,
     fontWeight: "600",
   },
   unreadDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     backgroundColor: theme.secondary,
     marginLeft: 1,
   },

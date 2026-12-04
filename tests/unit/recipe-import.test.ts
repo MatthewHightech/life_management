@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   parseRecipeHtml,
   parseIngredientLine,
   assertSafeRecipeUrl,
+  importRecipeFromUrl,
   RecipeImportError,
 } from "../../packages/recipe-import/src";
 
@@ -114,6 +115,22 @@ describe("recipe import parse", () => {
     expect(draft.instructions).toBe("Simmer until soft.");
   });
 
+  it("decodes HTML entities in ingredient quantities", () => {
+    const html = `<script type="application/ld+json">
+    {
+      "@type": "Recipe",
+      "name": "Entity Cake",
+      "recipeIngredient": ["1 &frac34; cups flour", "1&nbsp;egg"],
+      "recipeInstructions": "Bake."
+    }
+    </script>`;
+    const draft = parseRecipeHtml(html, "https://example.com/entity-cake");
+    expect(draft.ingredients).toEqual([
+      { name: "Flour", quantity: "1.75", unit: "Cups" },
+      { name: "Egg", quantity: "1", unit: null },
+    ]);
+  });
+
   it("rejects pages without recipe structured data", () => {
     expect(() => parseRecipeHtml("<html><body>No recipe</body></html>", "https://example.com")).toThrow(
       RecipeImportError,
@@ -132,5 +149,77 @@ describe("recipe import url safety", () => {
     expect(() => assertSafeRecipeUrl("http://localhost/recipe")).toThrow(RecipeImportError);
     expect(() => assertSafeRecipeUrl("http://127.0.0.1/recipe")).toThrow(RecipeImportError);
     expect(() => assertSafeRecipeUrl("http://192.168.1.10/recipe")).toThrow(RecipeImportError);
+  });
+});
+
+describe("recipe import fetch fallback", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("falls back to a Wayback snapshot when the live page returns 403", async () => {
+    const recipeUrl = "https://cookieandkate.com/healthy-apple-muffins-recipe/";
+    const snapshotUrl =
+      "https://web.archive.org/web/20231203201158/https://cookieandkate.com/healthy-apple-muffins-recipe/";
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const requestUrl = String(input);
+
+        if (requestUrl === recipeUrl) {
+          return new Response("blocked", { status: 403, headers: { "content-type": "text/html" } });
+        }
+
+        if (requestUrl.startsWith("https://archive.org/wayback/available?")) {
+          return Response.json({
+            archived_snapshots: {
+              closest: {
+                available: true,
+                status: "200",
+                url: snapshotUrl.replace("https://", "http://"),
+              },
+            },
+          });
+        }
+
+        if (requestUrl === snapshotUrl) {
+          return new Response(SAMPLE_HTML, {
+            status: 200,
+            headers: { "content-type": "text/html; charset=utf-8" },
+          });
+        }
+
+        throw new Error(`Unexpected fetch: ${requestUrl}`);
+      }),
+    );
+
+    const draft = await importRecipeFromUrl(recipeUrl);
+    expect(draft.name).toBe("Test Pancakes");
+    expect(draft.sourceUrl).toBe(recipeUrl);
+  });
+
+  it("keeps the 403 error when no archive snapshot exists", async () => {
+    const recipeUrl = "https://example.com/blocked-recipe";
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const requestUrl = String(input);
+
+        if (requestUrl === recipeUrl) {
+          return new Response("blocked", { status: 403, headers: { "content-type": "text/html" } });
+        }
+
+        if (requestUrl.startsWith("https://archive.org/wayback/available?")) {
+          return Response.json({ archived_snapshots: {} });
+        }
+
+        throw new Error(`Unexpected fetch: ${requestUrl}`);
+      }),
+    );
+
+    await expect(importRecipeFromUrl(recipeUrl)).rejects.toThrow(/blocking automated imports/);
   });
 });

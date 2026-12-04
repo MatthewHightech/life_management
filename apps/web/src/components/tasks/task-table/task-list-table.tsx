@@ -20,12 +20,14 @@ export function TaskListTable({ tasks, emptyMessage, onUpdate }: TaskListTablePr
         <tr>
           <th className="px-3 py-2 font-semibold" />
           <th className="px-4 py-2 font-semibold">Task</th>
+          <th className="px-4 py-2 font-semibold">Status</th>
+          <th className="p-0" />
         </tr>
       </thead>
       <tbody>
         {tasks.length === 0 && (
           <tr>
-            <td colSpan={2} className="px-4 py-6 text-center text-sm text-text-muted">
+            <td colSpan={4} className="px-4 py-6 text-center text-sm text-text-muted">
               {emptyMessage}
             </td>
           </tr>
