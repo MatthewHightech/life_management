@@ -14,7 +14,7 @@ type TabConfig = {
 const TABS: TabConfig[] = [
   { name: "tasks", title: "Tasks", headerShown: false, icon: { ios: "checklist", android: "list", web: "list" } },
   { name: "finance", title: "Finance", icon: { ios: "dollarsign.circle", android: "attach_money", web: "attach_money" } },
-  { name: "meals", title: "Meals", icon: { ios: "fork.knife", android: "restaurant", web: "restaurant" } },
+  { name: "meals", title: "Meals", headerShown: false, icon: { ios: "fork.knife", android: "restaurant", web: "restaurant" } },
   { name: "receipts", title: "Receipts", icon: { ios: "doc.text", android: "receipt", web: "receipt" } },
   { name: "gear", title: "Gear", icon: { ios: "backpack", android: "backpack", web: "backpack" } },
   { name: "settings", title: "Settings", icon: { ios: "gearshape", android: "settings", web: "settings" } },
