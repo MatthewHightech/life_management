@@ -11,3 +11,12 @@ export const FOLDER_FIELDS = gql`
     childFolderCount
   }
 `;
+
+export const CREATE_FOLDER_MUTATION = gql`
+  ${FOLDER_FIELDS}
+  mutation CreateFolder($input: CreateFolderInput!) {
+    createFolder(input: $input) {
+      ...MobileFolderFields
+    }
+  }
+`;

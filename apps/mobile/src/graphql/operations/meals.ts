@@ -67,12 +67,52 @@ export const MEAL_PLAN_QUERY = gql`
   }
 `;
 
+export const IMPORT_RECIPE_FROM_URL_QUERY = gql`
+  query ImportRecipeFromUrl($url: String!) {
+    importRecipeFromUrl(url: $url) {
+      name
+      instructions
+      servings
+      sourceUrl
+      ingredients {
+        name
+        quantity
+        unit
+      }
+    }
+  }
+`;
+
+export const CREATE_RECIPE_MUTATION = gql`
+  ${RECIPE_FIELDS}
+  mutation CreateRecipe($input: CreateRecipeInput!) {
+    createRecipe(input: $input) {
+      ...MobileRecipeFields
+    }
+  }
+`;
+
 export const UPDATE_RECIPE_MUTATION = gql`
   ${RECIPE_FIELDS}
   mutation UpdateRecipe($id: ID!, $input: UpdateRecipeInput!) {
     updateRecipe(id: $id, input: $input) {
       ...MobileRecipeFields
     }
+  }
+`;
+
+export const ASSIGN_MEAL_PLAN_SLOT_MUTATION = gql`
+  ${MEAL_PLAN_SLOT_FIELDS}
+  mutation AssignMealPlanSlot($day: WeekDay!, $slot: MealSlot!, $recipeId: ID!) {
+    assignMealPlanSlot(day: $day, slot: $slot, recipeId: $recipeId) {
+      ...MobileMealPlanSlotFields
+    }
+  }
+`;
+
+export const CLEAR_MEAL_PLAN_SLOT_MUTATION = gql`
+  mutation ClearMealPlanSlot($day: WeekDay!, $slot: MealSlot!) {
+    clearMealPlanSlot(day: $day, slot: $slot)
   }
 `;
 

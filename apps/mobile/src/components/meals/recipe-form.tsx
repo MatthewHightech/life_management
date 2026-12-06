@@ -1,10 +1,9 @@
 import { DEFAULT_RECIPE_MULTIPLIER, type RecipeMultiplier } from "@life/shared";
 import { SymbolView } from "expo-symbols";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { RecipeMultiplierControl } from "./recipe-multiplier-control";
 import { toRecipeMultiplier } from "./recipe-helpers";
 import { TextField } from "@/src/components/field";
-import type { MealRecipe } from "@/src/graphql";
 import { theme } from "@/constants/theme";
 
 export type RecipeFormValues = {
@@ -15,9 +14,17 @@ export type RecipeFormValues = {
   ingredients: { name: string; quantity: string; unit: string }[];
 };
 
+type RecipeSource = {
+  name: string;
+  instructions?: string | null;
+  servings?: number | null;
+  recipeMultiplier?: number | null;
+  ingredients: { name: string; quantity?: string | null; unit?: string | null }[];
+};
+
 const emptyIngredient = { name: "", quantity: "", unit: "" };
 
-export function toRecipeFormValues(recipe?: MealRecipe | null): RecipeFormValues {
+export function toRecipeFormValues(recipe?: RecipeSource | null): RecipeFormValues {
   if (!recipe) {
     return {
       name: "",
@@ -83,23 +90,28 @@ export function RecipeForm({ values, onChange }: RecipeFormProps) {
   }
 
   return (
-    <View style={styles.form}>
+    <Pressable style={styles.form} onPress={Keyboard.dismiss} accessible={false}>
       <TextField
         label="Name"
         value={values.name}
         onChangeText={(name) => onChange({ ...values, name })}
+        blurOnSubmit
       />
       <TextField
         label="Servings"
         value={values.servings}
         onChangeText={(servings) => onChange({ ...values, servings })}
         keyboardType="number-pad"
+        blurOnSubmit
       />
       <View style={styles.field}>
         <Text style={styles.label}>Recipe multiplier</Text>
         <RecipeMultiplierControl
           value={values.recipeMultiplier}
-          onChange={(recipeMultiplier) => onChange({ ...values, recipeMultiplier })}
+          onChange={(recipeMultiplier) => {
+            Keyboard.dismiss();
+            onChange({ ...values, recipeMultiplier });
+          }}
         />
       </View>
       <TextField
@@ -107,6 +119,7 @@ export function RecipeForm({ values, onChange }: RecipeFormProps) {
         value={values.instructions}
         onChangeText={(instructions) => onChange({ ...values, instructions })}
         multiline
+        blurOnSubmit
       />
       <View style={styles.field}>
         <Text style={styles.label}>Ingredients</Text>
@@ -119,6 +132,7 @@ export function RecipeForm({ values, onChange }: RecipeFormProps) {
                 placeholder="Ingredient"
                 placeholderTextColor={theme.textMuted}
                 style={[styles.input, styles.ingredientName]}
+                blurOnSubmit
               />
               <TextInput
                 value={ingredient.quantity}
@@ -126,6 +140,7 @@ export function RecipeForm({ values, onChange }: RecipeFormProps) {
                 placeholder="Qty"
                 placeholderTextColor={theme.textMuted}
                 style={[styles.input, styles.ingredientQty]}
+                blurOnSubmit
               />
               <TextInput
                 value={ingredient.unit}
@@ -133,16 +148,18 @@ export function RecipeForm({ values, onChange }: RecipeFormProps) {
                 placeholder="Unit"
                 placeholderTextColor={theme.textMuted}
                 style={[styles.input, styles.ingredientUnit]}
+                blurOnSubmit
               />
               <Pressable
-                onPress={() =>
+                onPress={() => {
+                  Keyboard.dismiss();
                   onChange({
                     ...values,
                     ingredients: values.ingredients.filter(
                       (_, ingredientIndex) => ingredientIndex !== index,
                     ),
-                  })
-                }
+                  });
+                }}
                 disabled={values.ingredients.length === 1}
                 hitSlop={8}
                 style={({ pressed }) => [
@@ -161,19 +178,20 @@ export function RecipeForm({ values, onChange }: RecipeFormProps) {
             </View>
           ))}
           <Pressable
-            onPress={() =>
+            onPress={() => {
+              Keyboard.dismiss();
               onChange({
                 ...values,
                 ingredients: [...values.ingredients, { ...emptyIngredient }],
-              })
-            }
+              });
+            }}
             style={({ pressed }) => [styles.addIngredient, pressed && styles.pressed]}
           >
             <Text style={styles.addIngredientLabel}>Add ingredient</Text>
           </Pressable>
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

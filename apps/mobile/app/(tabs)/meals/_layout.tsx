@@ -12,6 +12,7 @@ export default function MealsLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="recipe/new" options={{ title: "New recipe" }} />
       <Stack.Screen name="recipe/[id]/index" options={{ title: "Recipe" }} />
       <Stack.Screen name="recipe/[id]/edit" options={{ title: "Edit recipe" }} />
     </Stack>

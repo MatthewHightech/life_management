@@ -82,9 +82,10 @@ export default function MealsScreen() {
           {segment === "plan" ? (
             <WeekPlanPane
               slots={slots}
+              folders={folders}
+              recipes={recipes}
               refreshing={pullRefreshing}
               onRefresh={() => void handlePullRefresh()}
-              onOpenRecipe={openRecipe}
             />
           ) : null}
           {segment === "groceries" ? (

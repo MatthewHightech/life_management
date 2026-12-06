@@ -47,6 +47,8 @@ docker compose up
 npm run dev:mobile #day-to-day run with metro/expo dev build
 npm run ios:device -w @life/mobile #dev build on device/sim
 
+eas build --platform ios --profile production --auto-submit #deploy to test flight
+
 ipconfig getifaddr en0 #machine's wifi address
 ```
 

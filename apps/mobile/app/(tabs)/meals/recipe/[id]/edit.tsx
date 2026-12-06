@@ -94,6 +94,7 @@ export default function RecipeEditScreen() {
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           <RecipeForm values={form} onChange={setForm} />
           {error ? <Text style={styles.error}>{error}</Text> : null}
